@@ -125,7 +125,7 @@ python server/mcp_server.py streamable-http
 - `hospitalProfessionalType` (可选): 专业类型，例如综合医院、儿童医院
 - `hospitalProvince` (可选): 省份短名，例如北京、广东
 - `pageIndex` (可选): 页码，从1开始，默认1
-- `pageSize` (可选): 每页条数，默认10，最大50
+- `pageSize` (可选): 每页条数，默认10，最大10
 
 **返回值**:
 - `total`: 符合条件的医院总数
@@ -171,7 +171,7 @@ python server/mcp_server.py streamable-http
 
 1. **医院ID要求**: 详情查询必须使用医院搜索结果中的 `hospitalId`，不能使用医院名称代替。
 2. **省份筛选**: `hospitalProvince` 使用北京、广东等短名，不带省、市后缀。
-3. **API限制**: 分页查询一页最多获取50条数据。
+3. **API限制**: 分页查询一页最多获取10条数据。
 4. **合法空结果**: 未命中时返回 `total=0` 和 `resultList=[]`。
 5. **医疗边界**: 本服务只提供医院信息，不提供挂号、诊断、处方或紧急医疗服务。
 

@@ -5,13 +5,14 @@ import json
 import os
 import sys
 from hashlib import md5
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from urllib.parse import quote
 
 import requests
 from dotenv import load_dotenv
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
+from pydantic import Field
 
 
 load_dotenv()
@@ -123,7 +124,7 @@ def _unwrap_backend_data(result: Any) -> Any:
     return result.get("data")
 
 
-def _pagination_error(page_index: int, page_size: int, maximum: int = 50) -> dict[str, Any] | None:
+def _pagination_error(page_index: int, page_size: int, maximum: int = 10) -> dict[str, Any] | None:
     if page_index < 1:
         return {"error": "pageIndex 必须大于等于 1", "parameter": "pageIndex"}
     if page_size < 1 or page_size > maximum:
@@ -189,7 +190,7 @@ def _date_range_error(
     description=(
         "按医院名称、性质、等级、专业类型和省份发现医院。hospitalName 支持模糊搜索；"
         "hospitalType 可使用公立或民营，hospitalLevel 可使用三甲、二甲、三级等；省份筛选使用北京、广东等短名。"
-        "pageIndex 从 1 开始，pageSize 最大 50；返回 total 与 resultList，并提供 hospitalId 供详情查询。"
+        "pageIndex 从 1 开始，pageSize 最大 10；返回 total 与 resultList，并提供 hospitalId 供详情查询。"
     ),
     annotations=READ_ONLY_TOOL,
 )
@@ -199,8 +200,8 @@ def medical_hospital_search(
     hospitalLevel: str | None = None,
     hospitalProfessionalType: str | None = None,
     hospitalProvince: str | None = None,
-    pageIndex: int = 1,
-    pageSize: int = 10,
+    pageIndex: Annotated[int, Field(ge=1, description="页码，从 1 开始，默认 1")] = 1,
+    pageSize: Annotated[int, Field(ge=1, le=10, description="每页条数，默认 10，最大 10")] = 10,
 ) -> dict[str, Any]:
     """按名称、类型、等级、专业类型和省份分页检索医院。"""
     if error := _pagination_error(pageIndex, pageSize):

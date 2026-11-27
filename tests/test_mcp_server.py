@@ -7,6 +7,8 @@ from pathlib import Path
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
+from mcp.server.fastmcp.exceptions import ToolError
+
 SERVER_PATH = Path(__file__).parents[1] / "server" / "mcp_server.py"
 SPEC = importlib.util.spec_from_file_location("medical_hospital_mcp_server", SERVER_PATH)
 assert SPEC and SPEC.loader
@@ -54,7 +56,19 @@ class RoutingTests(TestCase):
         call.assert_called_once_with(server.PRODUCT_IDS["hospital_detail"], {"hospitalId": "hospital-1"})
 
     def test_pagination_validation(self) -> None:
+        with patch.object(server, "call_api", return_value={"dataList": [], "dataTotal": 0}) as call:
+            ok_result = server.medical_hospital_search(pageSize=10)
+        self.assertEqual(ok_result, {"total": 0, "resultList": []})
+        call.assert_called_once()
+
+        for bad_size in (0, 11, 51):
+            with self.subTest(pageSize=bad_size), patch.object(server, "call_api") as call:
+                result = server.medical_hospital_search(pageSize=bad_size)
+            self.assertEqual(result["parameter"], "pageSize")
+            self.assertIn("10", result["error"])
+            call.assert_not_called()
+
         with patch.object(server, "call_api") as call:
-            result = server.medical_hospital_search(pageSize=51)
-        self.assertEqual(result["parameter"], "pageSize")
+            with self.assertRaises(ToolError):
+                asyncio.run(server.mcp.call_tool("medical_hospital_search", {"pageSize": 11}))
         call.assert_not_called()
